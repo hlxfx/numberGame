@@ -5,7 +5,7 @@ const Live=(()=>{
  const write=(k,v)=>{try{localStorage.setItem(storage+k,v);return true}catch{return false}}
  const bytes=s=>new Uint8Array(s.match(/../g).map(h=>parseInt(h,16)))
  let active,ticker
- function stop(){
+ function stop(){ CloudRooms.stop()
   clearInterval(ticker)
   const old=active
   active=null
@@ -21,7 +21,7 @@ const Live=(()=>{
  function shareRoom(r){
   copyPanel('分享群局链接',location.href.split('#')[0]+r.hash,'发到微信群，好友点开选数字。请房主保持页面在前台。')
  }
- function setup(){
+ function setup(){ if(roomConfig)return CloudRooms.setup()
   stop();reset()
   show(`<div class="hero"><span class="tag">真人群局 · 最多 50 人</span><h1>选好数字<br>就开局！</h1>${art}</div>
    <section class="card"><h2>多久后揭晓？</h2><p>你先选，再发链接。大家各选一次，倒计时结束自动统计，最小且唯一的数字赢。</p>
@@ -29,7 +29,7 @@ const Live=(()=>{
    <p class="muted">请房主保持网页在前台。加密消息通过 EMQX 公共测试服务转发，持链接者可解码，仅供熟人娱乐。</p>
    ${button('回到首页',home)}</section>`)
  }
- function resume(){
+ function resume(){ if(roomConfig)return CloudRooms.resume()
   const r=parse(read('last'))
   return r?button('返回上次的自动群局',()=>enter(r)):''
  }
@@ -159,6 +159,7 @@ const Live=(()=>{
  }
  return {stop,setup,resume,enter,parse,submit}
 })()
+
 
 
 

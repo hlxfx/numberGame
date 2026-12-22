@@ -28,7 +28,7 @@ function popup(html){
  $('body').innerHTML=html
  $('modal').showModal()
 }
-$('help').onclick=()=>popup(`<h2>最小的独苗赢</h2><p>假如大家选了 1、1、2、3，两个 1 都出局，2 比 3 小，所以 2 赢。</p><p>三轮赛中，冠军得 3 分，其他唯一数字得 1 分，撞车得 0 分。好友用同一组模拟对手独立比赛。</p><p>默契测试看五题中选得一样的次数。真人群局自动统计，倒计时结束或满 50 人揭晓。</p><p class="muted">仅供朋友娱乐，链接持有者可解码答案。群局借助 EMQX 临时同步。</p>`)
+$('help').onclick=()=>popup(`<h2>最小的独苗赢</h2><p>假如大家选了 1、1、2、3，两个 1 都出局，2 比 3 小，所以 2 赢。</p><p>三轮赛中，冠军得 3 分，其他唯一数字得 1 分，撞车得 0 分。好友用同一组模拟对手独立比赛。</p><p>默契测试看五题中选得一样的次数。真人群局自动统计，倒计时结束或满 50 人揭晓。</p><p class="muted">仅供朋友娱乐，链接持有者可解码答案。群局由房间链接进入，截止或满员后公开数字分布。</p>`)
 function share(title,data){
  const url=location.href.split('#')[0]+'#'+pack(data)
  copyPanel(title,url,location.protocol==='file:'?'这是本机文件，部署到网站后才能跨设备分享。':'复制链接发到群里，对方打开就能玩。')
@@ -47,8 +47,8 @@ function home(){ Live.stop();
  start('duel',seed(),[])
 }
 $('home').onclick=e=>{e.preventDefault();home()}
-function start(mode,id=seed(),other=[]){
- round={mode,id,other,picks:[]}
+function start(mode,id=seed(),other=[],cloud=false){
+ round={mode,id,other,picks:[],cloud}
  play()
 }
 function menu(){
@@ -61,11 +61,11 @@ function play(){
  const pair=mode==='pair',duel=mode==='duel',i=picks.length
  const title=duel?'越小越好<br>别撞车！':pair?'我们有<br>多默契？':'全群谁<br>最特别？'
  const tag=duel?(other.length?'好友同题赛':'三轮挑战')+' · '+(i+1)+' / 3':pair?'默契测试 · '+(i+1)+' / 5':mode==='create'?'创建真人群局':'好友邀你参赛'
- const tip=duel?'和 11 名模拟对手比，最小且唯一的数字赢。':pair?(other.length?'好友已答完，提交后揭晓相同的答案。':'先答五题，再把链接发给朋友。'):(mode==='create'?'选好后开始计时，分享给好友，最小且唯一的数字赢。':mode==='join'?'最小且唯一的数字赢。选择加密后经 EMQX 转发，持链接者可解码。':'选完把回执发给房主，等房主分享战报。')
+ const tip=duel?'和 11 名模拟对手比，最小且唯一的数字赢。':pair?(other.length?'好友已答完，提交后揭晓相同的答案。':'先答五题，再把链接发给朋友。'):(mode==='create'?'选好后开始计时，分享给好友，最小且唯一的数字赢。':mode==='join'?(round.cloud?'最小且唯一的数字赢。提交后可以关闭网页。':'最小且唯一的数字赢。选择加密后经 EMQX 转发，持链接者可解码。'):'选完把回执发给房主，等房主分享战报。')
  let chosen=0
  const submit=()=>{
   if(!chosen)return
-  if(mode==='create'||mode==='join')return Live.submit(round,chosen); picks.push(chosen)
+  if(round.cloud)return CloudRooms.submit(round,chosen); if(mode==='create'||mode==='join')return Live.submit(round,chosen); picks.push(chosen)
   if(duel)return result()
   if(pair)return picks.length===5?match():play()
   if(mode==='host'){ if(room&&!room.done&&!confirm('新建房间将替换未结束的群局，确定继续？')){picks.pop();return}
@@ -164,7 +164,7 @@ function board(id,picks,host=false){
  ${button('分享战报',()=>share('群局结果揭晓',['board',id,picks]),'wide primary')}
  ${button('发起新一局',Live.setup)}${button('回到首页',home)}</section>`)
 }
-function route(){ Live.stop();const live=Live.parse(location.hash);if(live)return Live.enter(live);
+function route(){ Live.stop();if(roomConfig&&CloudRooms.launch())return;const cloud=CloudRooms.parse(location.hash);if(cloud&&roomConfig)return CloudRooms.enter(cloud);const live=Live.parse(location.hash);if(live)return Live.enter(live);
  const data=unpack(location.hash.slice(1))
  if(!data||data[0]==='reply'){
   if(location.hash)popup('<h2>链接不完整</h2><p>请朋友重新复制完整链接，或者先玩三轮挑战。</p>')
@@ -175,6 +175,9 @@ function route(){ Live.stop();const live=Live.parse(location.hash);if(live)retur
 }
 window.onhashchange=route
 route()
+
+
+
 
 
 
