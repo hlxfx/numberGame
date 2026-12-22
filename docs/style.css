@@ -34,3 +34,30 @@ textarea,input{width:100%;margin-top:12px;font-size:15px}textarea{height:96px;re
 strong{color:var(--blue)}
 @media(max-width:380px){.card,.hero{padding:14px}.more button{padding:10px}header{height:64px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.banner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--blue);color:white;padding:16px;border:var(--line);border-radius:18px;animation:pop .38s backwards;margin-bottom:14px}
+.banner h2{font-size:clamp(22px,6.3vw,32px);margin:9px 0 4px;font-weight:950}
+.banner p{margin:0;font-size:14px}
+.banner.gold{background:var(--lime);color:var(--ink)}
+.banner.warm{background:#ffb593;color:var(--ink);animation:shake .42s}
+.banner:is(.gold,.warm) .tag{background:var(--ink);color:white}
+.badge{background:var(--paper);border:var(--line);box-shadow:3px 3px var(--ink);color:var(--blue);padding:7px 9px;text-align:center;min-width:76px;transform:rotate(4deg);border-radius:15px;animation:pop .45s .18s backwards}
+.badge b{display:block;font:950 clamp(27px,7vw,38px)/1.15 Arial}
+.badge small{font-weight:800;color:var(--ink);font-size:12px}
+.banner i{position:absolute;z-index:-1;width:7px;height:12px;top:-14px;background:var(--blue);animation:fall 1.3s ease-in forwards}
+.banner i:nth-child(odd){background:#ff724c}
+.answer{display:grid;grid-template-columns:1fr 40px 18px 40px;gap:5px;align-items:center;padding:6px 8px;font-size:14px;margin:5px 0;border-radius:12px;animation:show .36s backwards}
+.answer b,.answer em{text-align:center;font-style:normal;font-weight:850}
+.answer:not(:first-child) b{background:var(--blue);color:white;border-radius:10px;font:900 22px/38px Arial}
+.answer:not(:first-child) b:last-child{background:#ffcfb9;color:var(--ink)}
+.answer:first-child{padding-bottom:0}
+.answer.same{background:var(--lime)}
+.answer.same em{font-size:19px}
+.grid button.on,.cell.mine{position:relative;background:var(--blue);color:white;outline:2px solid var(--ink);outline-offset:1px}
+.grid button.on:after,.cell.mine strong{position:absolute;top:-10px;right:-4px;border:1.5px solid var(--ink);border-radius:12px;padding:1px 5px;font:800 11px/16px system-ui;background:var(--lime);color:var(--ink);animation:pop .22s}
+.grid button.on:after{content:'✓ 我选'}
+.cell.mine.win{box-shadow:inset 0 0 0 4px var(--lime)}
+.clock{font-size:23px;color:var(--blue);font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+@keyframes pop{from{transform:scale(.75);opacity:0}70%{transform:scale(1.04)}}
+@keyframes shake{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+@keyframes fall{to{transform:translateY(185px) rotate(530deg)}}
+@media(max-width:365px){.banner{padding:10px}.badge{min-width:60px;padding:5px}.answer{font-size:12px}}

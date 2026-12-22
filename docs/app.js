@@ -28,7 +28,7 @@ function popup(html){
  $('body').innerHTML=html
  $('modal').showModal()
 }
-$('help').onclick=()=>popup(`<h2>最小的独苗赢</h2><p>假如大家选了 1、1、2、3，两个 1 都出局，2 比 3 小，所以 2 赢。</p><p>三轮赛中，冠军得 3 分，其他唯一数字得 1 分，撞车得 0 分。好友用同一组模拟对手独立比赛。</p><p>默契测试看五题中选得一样的次数。真人群局由房主收回执后揭晓。</p><p class="muted">链接和回执包含可还原的答案，仅供朋友娱乐。无登录，无自动同步。</p>`)
+$('help').onclick=()=>popup(`<h2>最小的独苗赢</h2><p>假如大家选了 1、1、2、3，两个 1 都出局，2 比 3 小，所以 2 赢。</p><p>三轮赛中，冠军得 3 分，其他唯一数字得 1 分，撞车得 0 分。好友用同一组模拟对手独立比赛。</p><p>默契测试看五题中选得一样的次数。真人群局自动统计，倒计时结束或满 50 人揭晓。</p><p class="muted">仅供朋友娱乐，链接持有者可解码答案。群局借助 EMQX 临时同步。</p>`)
 function share(title,data){
  const url=location.href.split('#')[0]+'#'+pack(data)
  copyPanel(title,url,location.protocol==='file:'?'这是本机文件，部署到网站后才能跨设备分享。':'复制链接发到群里，对方打开就能玩。')
@@ -42,7 +42,7 @@ function copyPanel(title,value,tip){
    catch{$('copy').textContent='请长按上面的内容复制'}
  }
 }
-function home(){
+function home(){ Live.stop();
  if(location.hash)history.replaceState(null,'',location.href.split('#')[0])
  start('duel',seed(),[])
 }
@@ -52,20 +52,20 @@ function start(mode,id=seed(),other=[]){
  play()
 }
 function menu(){
- return `<div class="more">${button('默契测试 ↗<small>选 5 次，看有多像</small>',()=>start('pair'),'')}${button('真人群局 ↗<small>发起一场群友对决</small>',()=>start('host'),'')}</div>`+
- (room?button('返回我的群局 · '+room.picks.length+' 人',lobby):'')
+ return `<div class="more">${button('默契测试 ↗<small>选 5 次，看有多像</small>',()=>start('pair'),'')}${button('真人群局 ↗<small>自动统计 · 到时揭晓</small>',Live.setup,'')}</div>`+
+ Live.resume()+(room?button('返回我的群局 · '+room.picks.length+' 人',lobby):'')
 }
 function play(){
  reset()
  const {mode,id,picks,other}=round
  const pair=mode==='pair',duel=mode==='duel',i=picks.length
  const title=duel?'越小越好<br>别撞车！':pair?'我们有<br>多默契？':'全群谁<br>最特别？'
- const tag=duel?(other.length?'好友同题赛':'三轮挑战')+' · '+(i+1)+' / 3':pair?'默契测试 · '+(i+1)+' / 5':mode==='host'?'创建真人群局':'好友邀你参赛'
- const tip=duel?'和 11 名模拟对手比，最小且唯一的数字赢。':pair?(other.length?'好友已答完，提交后揭晓相同的答案。':'先答五题，再把链接发给朋友。'):(mode==='host'?'你先选，再发链接。收齐回执后手动揭晓。':'选完把回执发给房主，等房主分享战报。')
+ const tag=duel?(other.length?'好友同题赛':'三轮挑战')+' · '+(i+1)+' / 3':pair?'默契测试 · '+(i+1)+' / 5':mode==='create'?'创建真人群局':'好友邀你参赛'
+ const tip=duel?'和 11 名模拟对手比，最小且唯一的数字赢。':pair?(other.length?'好友已答完，提交后揭晓相同的答案。':'先答五题，再把链接发给朋友。'):(mode==='create'?'选好后开始计时，分享给好友，最小且唯一的数字赢。':mode==='join'?'最小且唯一的数字赢。选择加密后经 EMQX 转发，持链接者可解码。':'选完把回执发给房主，等房主分享战报。')
  let chosen=0
  const submit=()=>{
   if(!chosen)return
-  picks.push(chosen)
+  if(mode==='create'||mode==='join')return Live.submit(round,chosen); picks.push(chosen)
   if(duel)return result()
   if(pair)return picks.length===5?match():play()
   if(mode==='host'){ if(room&&!room.done&&!confirm('新建房间将替换未结束的群局，确定继续？')){picks.pop();return}
@@ -74,13 +74,13 @@ function play(){
   }else{
    const code='U'+id.toString(36)+'-'+(seed()*12+chosen-1).toString(36)
    reset()
-   show(`<section class="card"><h2>已选 ${chosen}，还差一步</h2><p>请把回执发给房主，房主录入后才算参赛。每人只发一次。</p><p><strong>${code}</strong></p>${button('复制回执',()=>copyPanel('参赛回执',code,'复制后发给房主。'),'wide primary')}${button('我也来开一局',()=>start('host'))}</section>`)
+   show(`<section class="card"><h2>已选 ${chosen}，还差一步</h2><p>请把回执发给房主，房主录入后才算参赛。每人只发一次。</p><p><strong>${code}</strong></p>${button('复制回执',()=>copyPanel('参赛回执',code,'复制后发给房主。'),'wide primary')}${button('我也来开一局',Live.setup)}</section>`)
   }
  }
  show(`<div class="hero"><span class="tag">${tag}</span><h1>${title}</h1>${art}</div>
  <section class="card"><div class="row"><h2>${pair?questions[i]:'选一个数字'}</h2>${duel?'<strong>'+grade(id,picks)+' 分</strong>':''}</div>
  <p class="muted">${tip}</p>
- <div class="grid">${nums.map(n=>button(n,()=>{
+ ${mode==="join"?'<p class="clock" id="countdown"></p>':""}<div class="grid">${nums.map(n=>button(n,()=>{
  chosen=n
  document.querySelectorAll('.grid button').forEach((b,j)=>{b.classList.toggle('on',j+1===n);b.setAttribute('aria-pressed',j+1===n)})
  $('lock').disabled=false;$('lock').textContent='确定选 '+n+' →'
@@ -89,25 +89,43 @@ function play(){
  $('lock').onclick=submit
 }
 function grid(r,n){
- return '<div class="grid">'+nums.map(k=>`<div style="animation-delay:${k*.055}s" class="cell ${r.winner===k?'win':r.counts[k]>1?'hit':''} ${k===n?'mine':''}">${k}<small>${r.winner===k?'冠军':r.counts[k]+' 人'}</small></div>`).join('')+'</div>'
+ return '<div class="grid">'+nums.map(k=>`<div style="animation-delay:${k*.055}s" class="cell ${r.winner===k?'win':r.counts[k]>1?'hit':''} ${k===n?'mine':''}">${k===n?'<strong>我选</strong>':''}${k}<small>${r.winner===k?'冠军':r.counts[k]+' 人'}</small></div>`).join('')+'</div>'
+}
+function banner(label,title,detail,value,theme='',caption='我的选择'){
+ const burst=theme==='gold'?Array.from({length:16},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${i*.035}s"></i>`).join(''):''
+ return `<div class="banner ${theme}" role="status">${burst}<div><span class="tag">${label}</span><h2>${title}</h2><p>${detail}</p></div><div class="badge"><small>${caption}</small><b>${value}</b></div></div>`
+}
+function outcome(r,n,label){
+ if(!n)return banner(label,r.winner<0?'全员撞车':'冠军诞生！','你未参加本局',r.winner<0?'—':r.winner,'','冠军数字')
+ const score=r.score(n)
+ return banner(label,score===3?'你赢了！':score===1?'唯一，惜败！':'撞车了！',
+ score===3?'最小且唯一，冠军是你！':(score===0?'另有 '+(r.counts[n]-1)+' 人选了 '+n+'。':'')+(r.winner<0?'本局无人获胜':'冠军数字是 '+r.winner),
+ n,score===3?'gold':score===0?'warm':'')
+}
+function compare(labels,picks,other){
+ return `<div class="compare"><div class="answer"><small>题目</small><b>我</b><span></span><b>好友</b></div>${labels.map((q,i)=>{
+ const same=other[i]===picks[i]
+ return `<div class="answer ${same?'same':''}" style="animation-delay:${.12*i}s"><span>${q}</span><b>${picks[i]}</b><em>${same?'＝':other.length?'≠':'·'}</em><b>${other[i]||'?'}</b></div>`
+ }).join('')}</div>`
 }
 function result(){
  reset()
  const {picks,id,other}=round,n=picks.at(-1),i=picks.length-1
  const r=settle([...bots(id+i),n]),s=r.score(n),total=grade(id,picks),their=grade(id,other)
- const summary=other.length?`你 ${total} : ${their} 好友 · ${total===their?'平手':total>their?'你赢了！':'好友胜出'}`:`三轮总分 ${total} / 9`
- show(`<section class="card"><div class="row"><span class="tag">第 ${i+1} 轮 · +${s} 分</span><strong>累计 ${total} 分</strong></div>
- <p></p><h2>${s===3?n+' 是最小的唯一数字！':s===1?n+' 没撞车，还有更小的！':'还有 '+(r.counts[n]-1)+' 人也选了 '+n}</h2>
- <p>${r.winner<0?'本轮没有唯一数字':'冠军数字是 '+r.winner} · 蓝框是你的选择</p>${grid(r,n)}
- ${i<2?button('下一轮 →',play,'wide primary'):`<h2>${summary}</h2><p>你选了 ${picks.join(' / ')}${other.length?'<br>好友选了 '+other.join(' / '):''}</p>`+button('发同一套题给朋友',()=>share('三轮拿了 '+total+' 分，来挑战我',['duel',id,picks]),'wide primary')+button('再来三轮',home)}</section>${menu()}`)
+ const verdict=other.length?(total===their?'平手':total>their?'你赢了！':'好友胜出'):'三轮完赛'
+ const summary=i===2?banner('最终成绩',verdict,other.length?'你 '+total+' : '+their+' 好友':'满分 9 分',total,other.length&&total<their?'warm':total>their?'gold':'','你的总分'):''
+ show(`<section class="card">${summary}${outcome(r,n,'第 '+(i+1)+' 轮 · +'+s+' 分 · 累计 '+total+' 分')}
+ ${grid(r,n)}
+ ${i<2?button('下一轮 →',play,'wide primary'):(other.length?compare(['第一轮','第二轮','第三轮'],picks,other):'<p>我的三轮选择　<strong>'+picks.join('　/　')+'</strong></p>')+button('发同一套题给朋友',()=>share('三轮拿了 '+total+' 分，来挑战我',['duel',id,picks]),'wide primary')+button('再来三轮',home)}</section>${menu()}`)
 }
 function match(){
  reset()
  const {id,picks,other}=round
- show(`<section class="card"><h2>${other.length?'有 '+picks.filter((n,i)=>n===other[i]).length+' 题想得一样！':'五题答完啦！'}</h2>
- <p>你的答案在左边，好友的在右边。</p>
- ${questions.map((q,i)=>`<div class="row line"><small>${q}</small><b>${picks[i]} ${other[i]===picks[i]?'＝':'·'} ${other[i]||'?'}</b></div>`).join('')}
- <p class="muted">${other.length?'把你的答案链接发回去，对方也能用原答案再测一次。':'好友答完就能看到对比，请对方把结果截图发回来。'}</p>
+ const count=picks.filter((n,i)=>n===other[i]).length
+ const title=['完美错开！','一次神同步！','两次同频！','默契过半！','只差一题！','心有灵犀！'][count]
+ show(`<section class="card">${other.length?banner('默契测试 · 揭晓',title,'5 题中有 '+count+' 题选得一样',count*20+'%',count>=3?'gold':'','默契度'):banner('默契测试','五题答完啦！','分享给朋友，看看能对上几题。','5/5','','已完成')}
+ ${compare(questions,picks,other)}
+ <p class="muted">${other.length?'绿色行是你们相同的选择。可截图发给好友。':'好友答完就能看到对比，请对方把结果截图发回来。'}</p>
  ${button('分享我的五题',()=>share('我们有多默契？',['pair',id,picks]),'wide primary')}${button('回到首页',home)}</section>`)
 }
 let saved=true
@@ -140,13 +158,13 @@ function lobby(message=''){
 function board(id,picks,host=false){
  reset()
  const r=settle(picks)
- show(`<section class="card"><span class="tag">群局战报 · ${picks.length} 人</span><p></p>
+ show(`<section class="card">${outcome(r,host?picks[0]:0,"群局战报 · "+picks.length+" 人")}
  <h2>${r.winner<0?'全员撞车，无人获胜！':'选 '+r.winner+' 的朋友赢了！'}</h2>
  <p>对照自己的数字看结果，橙色表示撞车。</p>${grid(r,host?picks[0]:0)}
  ${button('分享战报',()=>share('群局结果揭晓',['board',id,picks]),'wide primary')}
- ${button('发起新一局',()=>start('host'))}${button('回到首页',home)}</section>`)
+ ${button('发起新一局',Live.setup)}${button('回到首页',home)}</section>`)
 }
-function route(){
+function route(){ Live.stop();const live=Live.parse(location.hash);if(live)return Live.enter(live);
  const data=unpack(location.hash.slice(1))
  if(!data||data[0]==='reply'){
   if(location.hash)popup('<h2>链接不完整</h2><p>请朋友重新复制完整链接，或者先玩三轮挑战。</p>')
@@ -157,5 +175,7 @@ function route(){
 }
 window.onhashchange=route
 route()
+
+
 
 

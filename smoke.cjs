@@ -1,10 +1,10 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const url=require('node:url').pathToFileURL(require('node:path').resolve('docs/index.html')).href
+const url=process.env.TEST_URL||require('node:url').pathToFileURL(require('node:path').resolve('docs/index.html')).href
 ;(async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
  const p=await browser.newPage({viewport:{width:375,height:812}})
- p.setDefaultTimeout(3000)
+ p.setDefaultTimeout(18000)
  const click=t=>p.getByText(t,{exact:false}).first().click()
  const pick=async n=>{await p.locator('.grid button').nth(n-1).click();await p.locator('#lock').click()}
  const out=()=>p.locator('#out').inputValue()
@@ -21,15 +21,29 @@ const url=require('node:url').pathToFileURL(require('node:path').resolve('docs/i
  await click('分享我的五题')
  const pair=await out();await p.reload();await p.goto(pair);await check('凭直觉')
  for(let i=0;i<5;i++)await pick(12)
- await check('5 题想得一样')
- await click('回到首页');await click('真人群局');await pick(1);await click('复制邀请链接')
- const invite=await out();await p.reload();await p.goto(invite);await check('好友邀你')
- await pick(2);await click('复制回执');const code=await out()
- await p.goto(url);await p.reload();await click('返回我的群局')
- await p.fill('#codes',[code,code,'U0-123-3'].join('\n'));await click('录入回执');await check('新增 1 条')
- await p.reload();await click('返回我的群局');await check('已有 2 人')
- await click('结束收集');await check('选 1 的朋友赢了')
- await click('分享战报');const board=await out();await p.reload();await p.goto(board);await check('群局战报')
+ await check('5 题中有 5 题')
+ await p.waitForTimeout(1200)
+ await p.screenshot({path:'pair.png',fullPage:true})
+ if(process.argv.includes('--live')){
+ p.on('pageerror',e=>console.log(e.message))
+ p.on('requestfailed',req=>console.log(req.failure()))
+ await click('回到首页');await click('真人群局');await click('1 分钟');await pick(1);await click('复制邀请链接')
+ const invite=await out()
+ await p.reload()
+ const guest=await browser.newPage({viewport:{width:375,height:812}})
+ await guest.goto(invite)
+ await guest.locator('.grid button').nth(1).click()
+ await guest.locator('#lock').click()
+ await guest.getByText('选择已锁定').waitFor()
+ await guest.reload()
+ await guest.getByText('选择已锁定').waitFor()
+ console.log('Guest refreshed, waiting for reveal')
+ await Promise.all([p,guest].map(tab=>tab.getByText(/群局揭晓 · 2 人/).waitFor({timeout:75000})))
+ await check('你赢了')
+ assert.equal(await guest.locator('.badge b').innerText(),'2')
+ await guest.waitForTimeout(1000)
+ await guest.screenshot({path:'group.png',fullPage:true})
+ }
  console.log('PASS')
  }finally{await browser.close()}
 })()
