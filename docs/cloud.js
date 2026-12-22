@@ -1,8 +1,8 @@
 /* Cloud rooms use the public room ID in the link and a per-room browser ID
    kept locally. Only the server decides when results are visible. */
 const CloudRooms=(()=>{
- const hosted='https://numbergame-d9g2t4gzub1ec9854-1572238753.tcloudbaseapp.com/numbergame/index.html'
- const github='https://hlxfx.github.io/numberGame/'
+ const hosted='https://numbergame-d9g2t4gzub1ec9854-1572238753.tcloudbaseapp.com/'
+ const shareBase=(location.hostname===new URL(hosted).hostname||location.hostname==='hlxfx.github.io')?hosted:location.href.split(/[?#]/)[0]
  const external=location.hostname==='hlxfx.github.io'
  const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
  const prefix='numberGame.cloud.'
@@ -44,7 +44,7 @@ const CloudRooms=(()=>{
   sync(active,n)
  }
  function shareLink(r,label){
-  copyPanel(label,(location.hostname===new URL(hosted).hostname?github:location.href.split('#')[0])+r.hash,'复制到微信群。大家通过同一链接参赛和查看战报。')
+  copyPanel(label,shareBase+r.hash,'复制到微信群。大家通过同一链接参赛和查看战报。')
  }
  function render(r,s){
   if(s.picks){
@@ -114,7 +114,5 @@ const CloudRooms=(()=>{
   if(room){enter(room);return true}
   return false
  }
- return {stop,parse,enter,setup,submit,resume,launch}
+ return {stop,parse,enter,setup,submit,resume,launch,shareBase}
 })()
-
-

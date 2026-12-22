@@ -8,7 +8,7 @@ const url=process.env.TEST_URL||require('node:url').pathToFileURL(require('node:
  p.setDefaultTimeout(18000)
  const click=t=>p.getByText(t,{exact:false}).first().click()
  const pick=async n=>{await p.locator('.grid button').nth(n-1).click();await p.locator('#lock').click()}
- const out=()=>p.locator('#out').inputValue()
+ const out=async()=>{const link=await p.locator('#out').inputValue();if(new URL(url).hostname.endsWith('.tcloudbaseapp.com'))assert.equal(new URL(link).origin+new URL(link).pathname,new URL(url).origin+'/');return link}
  const check=async t=>assert.ok((await p.locator('main').innerText()).includes(t),t)
  await p.goto(url)
  await p.screenshot({path:'preview.png',fullPage:true})
@@ -45,7 +45,7 @@ const url=process.env.TEST_URL||require('node:url').pathToFileURL(require('node:
  if(cloud){p=await host.newPage();await p.goto(invite)}
  await p.getByText(/群局揭晓 · 2 人/).waitFor()
  assert.equal(await p.locator(".badge b").innerText(),"1")
- await check('你赢了');console.log('Host reopened, winner confirmed')
+ await check('你赢了');await click('分享本局结果');assert.equal(await out(),invite);console.log('Host reopened, winner confirmed')
  assert.equal(await guest.locator('.badge b').innerText(),'2')
  assert.ok((await guest.locator('main').innerText()).includes('冠军数字是 1'))
  await guest.waitForTimeout(1000)
@@ -54,5 +54,3 @@ const url=process.env.TEST_URL||require('node:url').pathToFileURL(require('node:
  console.log('PASS')
  }finally{await browser.close()}
 })()
-
-

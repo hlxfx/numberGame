@@ -30,7 +30,7 @@ function popup(html){
 }
 $('help').onclick=()=>popup(`<h2>最小的独苗赢</h2><p>假如大家选了 1、1、2、3，两个 1 都出局，2 比 3 小，所以 2 赢。</p><p>三轮赛中，冠军得 3 分，其他唯一数字得 1 分，撞车得 0 分。好友用同一组模拟对手独立比赛。</p><p>默契测试看五题中选得一样的次数。真人群局自动统计，倒计时结束或满 50 人揭晓。</p><p class="muted">仅供朋友娱乐，链接持有者可解码答案。群局由房间链接进入，截止或满员后公开数字分布。</p>`)
 function share(title,data){
- const url=location.href.split('#')[0]+'#'+pack(data)
+ const url=CloudRooms.shareBase+'#'+pack(data)
  copyPanel(title,url,location.protocol==='file:'?'这是本机文件，部署到网站后才能跨设备分享。':'复制链接发到群里，对方打开就能玩。')
 }
 function copyPanel(title,value,tip){
@@ -175,10 +175,3 @@ function route(){ Live.stop();if(roomConfig&&CloudRooms.launch())return;const cl
 }
 window.onhashchange=route
 route()
-
-
-
-
-
-
-

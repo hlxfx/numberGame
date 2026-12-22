@@ -1,12 +1,12 @@
 # 别跟我想的一样！
 
-双击 docs/index.html 本地试玩。无依赖、无构建步骤。公开发布时将 docs 目录放在仓库根目录，进入 Settings → Pages → Deploy from a branch，选择 main 和 /docs 后保存。若默认分支名不同，请选择实际分支。使用 Pages 显示的网址打开，勿转发本机文件地址。
+[腾讯云试玩入口](https://numbergame-d9g2t4gzub1ec9854-1572238753.tcloudbaseapp.com/) 支持所有游戏模式，分享链接统一使用腾讯云根网址。旧 GitHub Pages 地址保留兼容。双击 docs/index.html 可本地试玩单人模式。
 
 ## 群内试玩
 
 - 三轮挑战结束后点击「发同一套题给朋友」。好友独立挑战相同模拟对手，按总分比较。每轮冠军 3 分，其他唯一数字 1 分，撞车 0 分。
 - 默契测试答完五题后复制链接，好友答完即可看到对比，可截图发回。
-- 真人群局从 GitHub Pages 进入腾讯云托管页。房主选 1、5 或 10 分钟并提交数字，复制邀请链接发到群里即可关闭网页。每个浏览器身份限投一次，截止或满 50 人自动揭晓，7 天内可用原链接看结果。旧房间按原规则处理。
+- 真人群局直接在腾讯云页面内开始。房主选 1、5 或 10 分钟并提交数字，复制邀请链接发到群里即可关闭网页。每个浏览器身份限投一次，截止或满 50 人自动揭晓，7 天内可用原链接看结果。旧房间按原规则处理。
 - 无账号、广告或统计服务。邀请链接须保留 # 及其后的全部内容。
 
 ## 代码
@@ -15,6 +15,6 @@ docs/game.js 包含独立规则和挑战编解码，docs/app.js 管理网页交�
 
 ## 云端试玩
 
-免费环境目前无法添加外部安全域名，GitHub Pages 的新群局入口会跳转到同一项目的腾讯云托管页面。前端公开配置只使用 Publishable Key，记录和投票由 CloudBase PostgreSQL 处理。请同步更新两处网页。详见 cloudbase/README.md。
+免费环境目前无法添加外部安全域名，GitHub Pages 的新群局入口会跳转到同一项目的腾讯云托管页面。前端公开配置只使用 Publishable Key，记录和投票由 CloudBase PostgreSQL 处理。腾讯云发布使用 node cloudbase/build.cjs，输出临时目录路径。用 tcb hosting deploy 将该目录分别部署到 / 和 /numbergame，勿使用 --prune。旧 GitHub Pages 由 main 分支 docs 目录发布。详见 cloudbase/README.md。
 
 旧版 #room- 链接仍使用 MQTT.js 5.18.1（许可见 docs/mqtt.LICENSE.md）经 EMQX 转发，旧房间仍需房主在线。
